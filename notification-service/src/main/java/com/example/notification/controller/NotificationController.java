@@ -8,34 +8,43 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/notifications")
+@RequestMapping("/api/records")
 @RequiredArgsConstructor
 @Slf4j
 public class NotificationController {
 
     private final NotificationService notificationService;
 
-    /**
-     * POST /api/notifications/send
-     * Send a notification (EMAIL, SMS, or PUSH).
-     * Gateway exposes as: POST /notification/api/notifications/send
-     */
-    @PostMapping("/send")
-    public ResponseEntity<NotificationDto.NotificationResponse> send(
-            @Valid @RequestBody NotificationDto.SendRequest request) {
-        log.info("Notification request: type={}, to={}", request.getType(), request.getRecipientEmail());
-        NotificationDto.NotificationResponse response = notificationService.send(request);
+    @PostMapping
+    public ResponseEntity<NotificationDto.MedicalRecordResponse> createRecord(
+            @Valid @RequestBody NotificationDto.CreateRecordRequest request) {
+        NotificationDto.MedicalRecordResponse response = notificationService.createRecord(request);
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * GET /api/notifications/health
-     */
+    @GetMapping
+    public ResponseEntity<List<NotificationDto.MedicalRecordResponse>> getAllRecords() {
+        return ResponseEntity.ok(notificationService.getAllRecords());
+    }
+
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<NotificationDto.MedicalRecordResponse>> getByUser(
+            @PathVariable Long userId) {
+        return ResponseEntity.ok(notificationService.getByUserId(userId));
+    }
+
+    @GetMapping("/appointment/{appointmentId}")
+    public ResponseEntity<List<NotificationDto.MedicalRecordResponse>> getByAppointment(
+            @PathVariable Long appointmentId) {
+        return ResponseEntity.ok(notificationService.getByAppointmentId(appointmentId));
+    }
+
     @GetMapping("/health")
     public ResponseEntity<Map<String, String>> health() {
-        return ResponseEntity.ok(Map.of("status", "UP", "service", "notification-service"));
+        return ResponseEntity.ok(Map.of("status", "UP", "service", "medical-record-service"));
     }
 }

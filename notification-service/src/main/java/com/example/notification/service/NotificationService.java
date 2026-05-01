@@ -6,72 +6,58 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
 public class NotificationService {
 
-    private static final String DIVIDER = "═".repeat(60);
     private static final DateTimeFormatter FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private final AtomicLong idGenerator = new AtomicLong(1);
+    private final Map<Long, NotificationDto.MedicalRecordResponse> records = new ConcurrentHashMap<>();
 
-    /**
-     * Simulates sending a notification.
-     * In production, this would integrate with SendGrid, Twilio, Firebase, etc.
-     * For now, it prints a formatted message to the console.
-     */
-    public NotificationDto.NotificationResponse send(NotificationDto.SendRequest request) {
+    public NotificationDto.MedicalRecordResponse createRecord(NotificationDto.CreateRecordRequest request) {
         String timestamp = LocalDateTime.now().format(FORMATTER);
-
-        switch (request.getType()) {
-            case EMAIL -> sendEmail(request, timestamp);
-            case SMS   -> sendSms(request, timestamp);
-            case PUSH  -> sendPush(request, timestamp);
-        }
-
-        return NotificationDto.NotificationResponse.builder()
-                .success(true)
-                .message("Notification sent successfully via " + request.getType())
-                .type(request.getType().name())
-                .recipient(request.getRecipientEmail())
-                .timestamp(timestamp)
+        NotificationDto.MedicalRecordResponse record = NotificationDto.MedicalRecordResponse.builder()
+                .id(idGenerator.getAndIncrement())
+                .appointmentId(request.getAppointmentId())
+                .userId(request.getUserId())
+                .doctorId(request.getDoctorId())
+                .diagnosis(request.getDiagnosis())
+                .prescription(request.getPrescription())
+                .followUpDate(request.getFollowUpDate())
+                .notes(request.getNotes())
+                .createdAt(timestamp)
                 .build();
+
+        records.put(record.getId(), record);
+        log.info("🩺 Medical record created: id={}, appointmentId={}", record.getId(), record.getAppointmentId());
+        return record;
     }
 
-    // ── Simulate EMAIL ────────────────────────────────────────────
-    private void sendEmail(NotificationDto.SendRequest req, String timestamp) {
-        log.info("\n{}", DIVIDER);
-        log.info("📧  SIMULATED EMAIL NOTIFICATION");
-        log.info(DIVIDER);
-        log.info("  To      : {} <{}>", req.getRecipientName(), req.getRecipientEmail());
-        log.info("  Subject : {}", req.getSubject());
-        log.info("  Time    : {}", timestamp);
-        log.info("  Body    :");
-        log.info("  ─────────────────────────────────────────────");
-        log.info("  {}", req.getMessage());
-        log.info("{}\n", DIVIDER);
+    public List<NotificationDto.MedicalRecordResponse> getAllRecords() {
+        return records.values().stream()
+                .sorted(Comparator.comparing(NotificationDto.MedicalRecordResponse::getId))
+                .collect(Collectors.toList());
     }
 
-    // ── Simulate SMS ──────────────────────────────────────────────
-    private void sendSms(NotificationDto.SendRequest req, String timestamp) {
-        log.info("\n{}", DIVIDER);
-        log.info("📱  SIMULATED SMS NOTIFICATION");
-        log.info(DIVIDER);
-        log.info("  To      : {}", req.getRecipientEmail());
-        log.info("  Time    : {}", timestamp);
-        log.info("  Message : {}", req.getMessage());
-        log.info("{}\n", DIVIDER);
+    public List<NotificationDto.MedicalRecordResponse> getByUserId(Long userId) {
+        return records.values().stream()
+                .filter(r -> userId.equals(r.getUserId()))
+                .sorted(Comparator.comparing(NotificationDto.MedicalRecordResponse::getId))
+                .collect(Collectors.toList());
     }
 
-    // ── Simulate PUSH ─────────────────────────────────────────────
-    private void sendPush(NotificationDto.SendRequest req, String timestamp) {
-        log.info("\n{}", DIVIDER);
-        log.info("🔔  SIMULATED PUSH NOTIFICATION");
-        log.info(DIVIDER);
-        log.info("  To      : {}", req.getRecipientName());
-        log.info("  Title   : {}", req.getSubject());
-        log.info("  Time    : {}", timestamp);
-        log.info("  Body    : {}", req.getMessage());
-        log.info("{}\n", DIVIDER);
+    public List<NotificationDto.MedicalRecordResponse> getByAppointmentId(Long appointmentId) {
+        return records.values().stream()
+                .filter(r -> appointmentId.equals(r.getAppointmentId()))
+                .sorted(Comparator.comparing(NotificationDto.MedicalRecordResponse::getId))
+                .collect(Collectors.toList());
     }
 }

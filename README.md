@@ -18,7 +18,7 @@ Client (Postman / Browser)
     ┌──────┼─────────────────────────┐
     ▼      ▼         ▼               ▼
  :8081  :8082     :8083           :8084
- User  Doctor  Appointment    Notification
+User  Doctor  Appointment   Medical Record
   JWT    H2    Feign→Doctor    Console log
   H2   Seed   Feign→Notify
          ↑ all register with ↑
@@ -37,8 +37,8 @@ doctor-appointment-system/
 ├── api-gateway/            :8080  (JWT filter)
 ├── user-service/           :8081  (register/login/JWT)
 ├── doctor-service/         :8082  (doctors + slots)
-├── appointment-service/    :8083  (book/cancel, calls doctor+notification)
-└── notification-service/   :8084  (console-simulated email/SMS)
+├── appointment-service/    :8083  (book/confirm/cancel)
+└── notification-service/   :8084  (now runs as medical-record-service)
 ```
 
 ---
@@ -90,10 +90,29 @@ cd doctor-service && mvn spring-boot:run
 cd appointment-service && mvn spring-boot:run
 
 # Terminal 6
-cd notification-service && mvn spring-boot:run
+cd notification-service && mvn spring-boot:run   # registers as medical-record-service
 ```
 
 ✅ Verify all 5 services appear at: http://localhost:8761
+
+---
+
+## 💻 Frontend (React)
+
+```bash
+# Terminal 7
+cd frontend
+npm install
+npm run dev
+```
+
+Open: `http://localhost:5173` (or the next free port shown by Vite, e.g. `5174`)
+
+The frontend talks to the gateway on `http://localhost:8080` and includes:
+- register/login
+- doctor list + slot booking
+- appointment list + cancel
+- medical record create/list
 
 ---
 
@@ -125,7 +144,7 @@ Header: `Authorization: Bearer <token>`
   "patientEmail": "alice@test.com"
 }
 ```
-→ 201 Created. Check Terminal 6 for console email notification.
+→ 201 Created.
 
 ### 4. Try Double Booking (same slot again)
 → 409 Conflict: "Slot already booked"
@@ -139,16 +158,23 @@ DELETE `http://localhost:8080/appointment/api/appointments/cancel/1`
 Header: `Authorization: Bearer <token>`
 → Slot restored to doctor, cancellation email printed.
 
-### 7. Direct Notification
-POST `http://localhost:8080/notification/api/notifications/send`
+### 7. Confirm Appointment
+PATCH `http://localhost:8080/appointment/api/appointments/confirm/1`
+Header: `Authorization: Bearer <token>`
+→ Status becomes `CONFIRMED`.
+
+### 8. Create Medical Record
+POST `http://localhost:8080/records/api/records`
 Header: `Authorization: Bearer <token>`
 ```json
 {
-  "recipientName": "Alice",
-  "recipientEmail": "alice@test.com",
-  "subject": "Test",
-  "message": "Hello from the system",
-  "type": "EMAIL"
+  "appointmentId": 1,
+  "userId": 1,
+  "doctorId": 1,
+  "diagnosis": "General checkup done",
+  "prescription": "Vitamin tablets for 5 days",
+  "followUpDate": "2026-05-10",
+  "notes": "No complications"
 }
 ```
 
@@ -159,6 +185,21 @@ Header: `Authorization: Bearer <token>`
 - **Public (no token needed):** POST /user/api/auth/register, POST /user/api/auth/login
 - **All others:** require `Authorization: Bearer <token>` header
 - Token expires in **24 hours**. Login again to refresh.
+
+---
+
+## 🧭 Suggested 4-Service Demo Scope
+
+For presentation, you can frame the system as these 4 core services:
+- doctor-service (discover doctors + available slots)
+- appointment-service (book, confirm, cancel)
+- user-service (JWT authentication)
+- medical-record-service (implemented, path prefix `/records`)
+
+Recommended `medical-record-service` responsibilities:
+- store visit summary/diagnosis after confirmed appointment
+- store prescription and follow-up notes
+- expose patient history by user ID / appointment ID
 
 ---
 
@@ -184,4 +225,4 @@ Header: `Authorization: Bearer <token>`
 | User | 8081 |
 | Doctor | 8082 |
 | Appointment | 8083 |
-| Notification | 8084 |
+| Medical Record | 8084 |

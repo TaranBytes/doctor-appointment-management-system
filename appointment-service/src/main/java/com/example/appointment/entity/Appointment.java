@@ -60,6 +60,6 @@ public class Appointment {
     private LocalDateTime createdAt;
 
     public enum Status {
-        BOOKED, CANCELLED, COMPLETED
+        BOOKED, CONFIRMED, CANCELLED, COMPLETED
     }
 }

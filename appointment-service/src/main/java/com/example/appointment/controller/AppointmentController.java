@@ -60,6 +60,19 @@ public class AppointmentController {
     }
 
     /**
+     * PATCH /api/appointments/confirm/{id}
+     * Confirm an existing appointment.
+     * Gateway: PATCH /appointment/api/appointments/confirm/{id}
+     */
+    @PatchMapping("/confirm/{id}")
+    public ResponseEntity<AppointmentDto.AppointmentResponse> confirmAppointment(
+            @PathVariable Long id) {
+        log.info("Confirm request for appointment ID: {}", id);
+        AppointmentDto.AppointmentResponse response = appointmentService.confirmAppointment(id);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
      * GET /api/appointments
      * Get all appointments.
      * Gateway: GET /appointment/api/appointments

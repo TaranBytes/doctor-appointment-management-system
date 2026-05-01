@@ -43,11 +43,11 @@ spring:
             - StripPrefix=1
             - JwtAuthFilter
 
-        # ── Notification Service ──────────────────────────────────
-        - id: notification-service
-          uri: lb://notification-service
+        # ── Medical Record Service ────────────────────────────────
+        - id: medical-record-service
+          uri: lb://medical-record-service
           predicates:
-            - Path=/notification/**
+            - Path=/records/**
           filters:
             - StripPrefix=1
             - JwtAuthFilter
@@ -61,6 +61,7 @@ spring:
               - GET
               - POST
               - PUT
+              - PATCH
               - DELETE
               - OPTIONS
             allowedHeaders: "*"

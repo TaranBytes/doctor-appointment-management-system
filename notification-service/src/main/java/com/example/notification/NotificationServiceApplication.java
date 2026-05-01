@@ -4,16 +4,12 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * NotificationServiceApplication
- *
- * Simulates sending EMAIL, SMS, and PUSH notifications.
- * In production, replace the service internals with
- * SendGrid (email), Twilio (SMS), or Firebase (push).
+ * Medical Record Service Application
  *
  * Running on port 8084.
  *
  * Endpoints:
- *   POST /api/notifications/send
+ *   POST /api/records
  */
 @SpringBootApplication
 public class NotificationServiceApplication {

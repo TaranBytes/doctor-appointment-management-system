@@ -1,7 +1,6 @@
 package com.example.appointment.service;
 
 import com.example.appointment.client.DoctorClient;
-import com.example.appointment.client.NotificationClient;
 import com.example.appointment.dto.AppointmentDto;
 import com.example.appointment.entity.Appointment;
 import com.example.appointment.repository.AppointmentRepository;
@@ -20,7 +19,6 @@ public class AppointmentService {
 
     private final AppointmentRepository appointmentRepository;
     private final DoctorClient doctorClient;
-    private final NotificationClient notificationClient;
 
     // ── Book an Appointment ───────────────────────────────────────
     @Transactional
@@ -89,22 +87,6 @@ public class AppointmentService {
         log.info("✅ Appointment booked: ID={}, Patient={}, Doctor={}, Slot={}",
                 saved.getId(), saved.getPatientName(), saved.getDoctorName(), saved.getAppointmentTime());
 
-        // 6. Send confirmation notification (non-blocking — booking succeeds even if notification fails)
-        try {
-            notificationClient.send(
-                NotificationClient.NotificationRequest.builder()
-                    .recipientName(request.getPatientName())
-                    .recipientEmail(request.getPatientEmail())
-                    .subject("Appointment Confirmed - " + doctor.getName())
-                    .message(buildBookingMessage(saved, doctor))
-                    .type(NotificationClient.NotificationType.EMAIL)
-                    .build()
-            );
-            log.info("📧 Booking confirmation sent to {}", request.getPatientEmail());
-        } catch (Exception e) {
-            log.warn("⚠️ Notification failed (appointment still booked): {}", e.getMessage());
-        }
-
         return toResponse(saved);
     }
 
@@ -139,20 +121,27 @@ public class AppointmentService {
             log.warn("⚠️ Could not restore slot to doctor (appointment still cancelled): {}", e.getMessage());
         }
 
-        // Send cancellation notification
-        try {
-            notificationClient.send(
-                NotificationClient.NotificationRequest.builder()
-                    .recipientName(appointment.getPatientName())
-                    .recipientEmail(appointment.getPatientEmail())
-                    .subject("Appointment Cancelled - " + appointment.getDoctorName())
-                    .message(buildCancellationMessage(saved))
-                    .type(NotificationClient.NotificationType.EMAIL)
-                    .build()
-            );
-        } catch (Exception e) {
-            log.warn("⚠️ Cancellation notification failed: {}", e.getMessage());
+        return toResponse(saved);
+    }
+
+    // ── Confirm an Appointment ─────────────────────────────────────
+    @Transactional
+    public AppointmentDto.AppointmentResponse confirmAppointment(Long appointmentId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Appointment not found with ID: " + appointmentId));
+
+        if (appointment.getStatus() == Appointment.Status.CANCELLED) {
+            throw new IllegalStateException("Cancelled appointment cannot be confirmed.");
         }
+
+        if (appointment.getStatus() == Appointment.Status.CONFIRMED) {
+            throw new IllegalStateException("Appointment ID " + appointmentId + " is already confirmed.");
+        }
+
+        appointment.setStatus(Appointment.Status.CONFIRMED);
+        Appointment saved = appointmentRepository.save(appointment);
+        log.info("✅ Appointment confirmed: ID={}", appointmentId);
 
         return toResponse(saved);
     }
@@ -196,40 +185,4 @@ public class AppointmentService {
                 .build();
     }
 
-    private String buildBookingMessage(Appointment a, DoctorClient.DoctorResponse doctor) {
-        return String.format(
-            "Dear %s,%n%n" +
-            "Your appointment has been successfully booked.%n%n" +
-            "📋 Appointment Details:%n" +
-            "   Doctor         : %s (%s)%n" +
-            "   Date & Time    : %s%n" +
-            "   Appointment ID : %d%n%n" +
-            "Please arrive 10 minutes early.%n%n" +
-            "Best regards,%n" +
-            "Doctor Appointment System",
-            a.getPatientName(),
-            doctor.getName(),
-            doctor.getSpecialization(),
-            a.getAppointmentTime(),
-            a.getId()
-        );
-    }
-
-    private String buildCancellationMessage(Appointment a) {
-        return String.format(
-            "Dear %s,%n%n" +
-            "Your appointment has been cancelled.%n%n" +
-            "📋 Cancelled Appointment:%n" +
-            "   Doctor         : %s%n" +
-            "   Date & Time    : %s%n" +
-            "   Appointment ID : %d%n%n" +
-            "You can book a new appointment at any time.%n%n" +
-            "Best regards,%n" +
-            "Doctor Appointment System",
-            a.getPatientName(),
-            a.getDoctorName(),
-            a.getAppointmentTime(),
-            a.getId()
-        );
-    }
 }
