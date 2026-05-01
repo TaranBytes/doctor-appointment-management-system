@@ -6,10 +6,10 @@ spring:
     name: appointment-service
 
   datasource:
-    url: jdbc:h2:mem:appointmentdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    url: ${APPOINTMENT_DB_URL:jdbc:h2:mem:appointmentdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}
     driver-class-name: org.h2.Driver
-    username: sa
-    password: ""
+    username: ${APPOINTMENT_DB_USERNAME:sa}
+    password: ${APPOINTMENT_DB_PASSWORD:}
 
   h2:
     console:

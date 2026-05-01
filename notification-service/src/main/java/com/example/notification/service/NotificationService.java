@@ -1,31 +1,25 @@
 package com.example.notification.service;
 
 import com.example.notification.dto.NotificationDto;
+import com.example.notification.entity.MedicalRecord;
+import com.example.notification.repository.MedicalRecordRepository;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class NotificationService {
 
-    private static final DateTimeFormatter FORMATTER =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-    private final AtomicLong idGenerator = new AtomicLong(1);
-    private final Map<Long, NotificationDto.MedicalRecordResponse> records = new ConcurrentHashMap<>();
+    private final MedicalRecordRepository medicalRecordRepository;
 
     public NotificationDto.MedicalRecordResponse createRecord(NotificationDto.CreateRecordRequest request) {
-        String timestamp = LocalDateTime.now().format(FORMATTER);
-        NotificationDto.MedicalRecordResponse record = NotificationDto.MedicalRecordResponse.builder()
-                .id(idGenerator.getAndIncrement())
+        MedicalRecord record = MedicalRecord.builder()
                 .appointmentId(request.getAppointmentId())
                 .userId(request.getUserId())
                 .doctorId(request.getDoctorId())
@@ -33,31 +27,44 @@ public class NotificationService {
                 .prescription(request.getPrescription())
                 .followUpDate(request.getFollowUpDate())
                 .notes(request.getNotes())
-                .createdAt(timestamp)
+                .createdAt(LocalDateTime.now())
                 .build();
 
-        records.put(record.getId(), record);
-        log.info("🩺 Medical record created: id={}, appointmentId={}", record.getId(), record.getAppointmentId());
-        return record;
+        MedicalRecord saved = medicalRecordRepository.save(record);
+        log.info("Medical record created: id={}, appointmentId={}", saved.getId(), saved.getAppointmentId());
+        return toResponse(saved);
     }
 
     public List<NotificationDto.MedicalRecordResponse> getAllRecords() {
-        return records.values().stream()
-                .sorted(Comparator.comparing(NotificationDto.MedicalRecordResponse::getId))
+        return medicalRecordRepository.findAll().stream()
+                .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
+                .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     public List<NotificationDto.MedicalRecordResponse> getByUserId(Long userId) {
-        return records.values().stream()
-                .filter(r -> userId.equals(r.getUserId()))
-                .sorted(Comparator.comparing(NotificationDto.MedicalRecordResponse::getId))
+        return medicalRecordRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
+                .map(this::toResponse)
                 .collect(Collectors.toList());
     }
 
     public List<NotificationDto.MedicalRecordResponse> getByAppointmentId(Long appointmentId) {
-        return records.values().stream()
-                .filter(r -> appointmentId.equals(r.getAppointmentId()))
-                .sorted(Comparator.comparing(NotificationDto.MedicalRecordResponse::getId))
+        return medicalRecordRepository.findByAppointmentIdOrderByCreatedAtDesc(appointmentId).stream()
+                .map(this::toResponse)
                 .collect(Collectors.toList());
+    }
+
+    private NotificationDto.MedicalRecordResponse toResponse(MedicalRecord entity) {
+        return NotificationDto.MedicalRecordResponse.builder()
+                .id(entity.getId())
+                .appointmentId(entity.getAppointmentId())
+                .userId(entity.getUserId())
+                .doctorId(entity.getDoctorId())
+                .diagnosis(entity.getDiagnosis())
+                .prescription(entity.getPrescription())
+                .followUpDate(entity.getFollowUpDate())
+                .notes(entity.getNotes())
+                .createdAt(entity.getCreatedAt() != null ? entity.getCreatedAt().toString() : null)
+                .build();
     }
 }

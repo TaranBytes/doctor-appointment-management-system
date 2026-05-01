@@ -69,6 +69,13 @@ done
 echo "All built!"
 ```
 
+### 4. MongoDB URI (Medical Record Service)
+Set environment variable before running services:
+```bash
+export MONGODB_URI="mongodb://localhost:27017/doctor_appointment"
+```
+Or copy `notification-service/.env.example` and use the same value in your shell.
+
 ---
 
 ## 🚀 Start Order (6 terminals)

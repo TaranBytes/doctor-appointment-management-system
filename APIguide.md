@@ -7,6 +7,18 @@ This guide lists all active APIs for the current system and a recommended Postma
 - Gateway (use this for almost all tests): `http://localhost:8080`
 - Eureka dashboard: `http://localhost:8761`
 
+## Environment Setup (MongoDB)
+
+Medical Record Service now uses MongoDB.
+
+- Required env var: `MONGODB_URI`
+- Example:
+  - `mongodb://localhost:27017/doctor_appointment`
+- Sample file:
+  - `notification-service/.env.example`
+
+Set `MONGODB_URI` in your terminal before starting services.
+
 ## Services Covered
 
 1. `user-service` (JWT auth)

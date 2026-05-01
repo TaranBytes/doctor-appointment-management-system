@@ -40,7 +40,7 @@ public class NotificationDto {
     @AllArgsConstructor
     @Builder
     public static class MedicalRecordResponse {
-        private Long id;
+        private String id;
         private Long appointmentId;
         private Long userId;
         private Long doctorId;
