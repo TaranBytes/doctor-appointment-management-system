@@ -1,0 +1,55 @@
+# ============================================================
+#  Eureka Server - application.yml
+#  Doctor Appointment System - Service Discovery
+# ============================================================
+
+server:
+  port: 8761
+
+spring:
+  application:
+    name: eureka-server
+
+# ─────────────────────────────────────────────────────────────
+#  Eureka Server Configuration
+# ─────────────────────────────────────────────────────────────
+eureka:
+  instance:
+    hostname: localhost
+
+  client:
+    # This is the SERVER - it should NOT register itself as a client
+    register-with-eureka: false
+    # This is the SERVER - it does NOT need to fetch the registry
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/
+
+  server:
+    # Wait time before starting to evict instances (ms)
+    wait-time-in-ms-when-sync-empty: 0
+    # Enable self-preservation mode in production (set true for prod)
+    enable-self-preservation: false
+    # How often (ms) to run the eviction task
+    eviction-interval-timer-in-ms: 5000
+
+# ─────────────────────────────────────────────────────────────
+#  Actuator Endpoints (Health & Info)
+# ─────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics
+  endpoint:
+    health:
+      show-details: always
+
+# ─────────────────────────────────────────────────────────────
+#  Logging
+# ─────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.netflix.eureka: WARN
+    com.netflix.discovery: WARN
+    root: INFO
